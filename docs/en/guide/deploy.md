@@ -130,7 +130,7 @@ Note: the `vercel.json` file should be placed at the root of your **repository**
 
 ## Platform Guides
 
-### Netlify / Vercel / Cloudflare Pages / AWS Amplify / Render {#generic}
+### Netlify / Vercel / AWS Amplify / Render {#generic}
 
 Set up a new project and change these settings using your dashboard:
 
@@ -264,6 +264,64 @@ Don't enable options like _Auto Minify_ for HTML code. It will remove comments f
    - **`app_location`**: `/`
    - **`output_location`**: `docs/.vitepress/dist`
    - **`app_build_command`**: `npm run docs:build`
+
+### Cloudflare Workers
+
+You can deploy a VitePress site as static assets on [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/) using the [`cf` CLI](https://developers.cloudflare.com/cf/) or Git-connected [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
+
+1. Install `cf` globally (or invoke it with `npx cf`):
+
+   ```sh
+   npm install --global cf
+   ```
+
+2. Build your site and let `cf init .` auto-configure the project for `docs/.vitepress/dist` (generating [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config/) and `dev`/`build`/`deploy` scripts), then deploy:
+
+   ```sh
+   npm run docs:build
+   cf init .
+   cf deploy
+   ```
+
+   You can preview the Worker locally with `cf dev`, or skip configuration entirely and deploy the built output directory directly:
+
+   ```sh
+   npm run docs:build
+   cf deploy docs/.vitepress/dist
+   ```
+
+   ::: tip
+   Because VitePress builds static files outside `cf`, run `npm run docs:build` before `cf deploy` (or combine them in your `package.json` `deploy` script).
+   :::
+
+3. To deploy automatically on every Git push with [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), connect your repository in the Cloudflare dashboard with:
+
+   - **Build command:** `npm run docs:build`
+   - **Deploy command:** `npx cf deploy docs/.vitepress/dist` (or `npx cf deploy` if you ran `cf init .` and committed the generated config)
+
+4. **(Optional) Custom 404 page:** VitePress generates a `404.html` file in `docs/.vitepress/dist`. To serve it for missing routes, add `assets.notFoundHandling` in `cloudflare.config.ts` (requires `"type": "module"` in `package.json`):
+
+   ```ts [cloudflare.config.ts]
+   import { defineConfig } from 'cf/config'
+
+   export default defineConfig({
+     worker: {
+       name: 'my-vitepress-docs',
+       compatibilityDate: '2026-11-27',
+       assets: {
+         notFoundHandling: '404-page'
+       }
+     }
+   })
+   ```
+
+### Cloudflare Pages
+
+Set up a new project in the Cloudflare dashboard with these settings:
+
+- **Build Command:** `npm run docs:build`
+- **Output Directory:** `docs/.vitepress/dist`
+- **Node Version:** `20` (or above)
 
 ### CloudRay
 
